@@ -2,6 +2,9 @@
 
 A browser extension that automatically redacts pricing information on any website to make it non-searchable and visually hidden.
 
+## Why I created this?
+I was streaming and showing some product to my friend on discord and her decision were very much influenced by price. So why not redact it? 
+
 ## Features
 
 - **Automated Redaction**: Automatically detects and redacts prices using a comprehensive currency regex.
