@@ -1,31 +1,37 @@
-// Enhanced regex to handle potential line breaks or spaces between symbol and number
-const priceRegex = /((?:[\$€£¥₹₽₩₪₫]|USD|EUR|GBP|JPY|INR|RUB|KRW|ILS|VND)\s*-?\s*[\d\.,\s]+(?:[\.,]\d{1,2})?)|([\d\.,\s]+(?:[\.,]\d{1,2})?\s*(?:[\$€£¥₹₽₩₪₫]|USD|EUR|GBP|JPY|INR|RUB|KRW|ILS|VND))/gi;
-
-// Clean up numeric strings for validation
-const isNumericPrice = (str) => {
-    const cleaned = str.replace(/[^\d\.,]/g, '');
-    return /^\d+([\.,]\d{1,2})?$/.test(cleaned.replace(/,/g, ''));
-};
+// Enhanced regex to require at least one digit either before or after the symbol
+// This prevents matching just the currency symbol
+const priceRegex = /((?:[\$€£¥₹₽₩₪₫]|USD|EUR|GBP|JPY|INR|RUB|KRW|ILS|VND)\s*-?\s*\d[\d\.,\s\u00A0]*)|(\d[\d\.,\s\u00A0]*\s*(?:[\$€£¥₹₽₩₪₫]|USD|EUR|GBP|JPY|INR|RUB|KRW|ILS|VND))/gi;
 
 const scratchSymbol = '██████';
 
 function redact(node) {
     if (!node) return;
 
-    // Skip certain tags
     if (node.nodeType === Node.ELEMENT_NODE) {
         const tag = node.tagName.toUpperCase();
         if (['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEXTAREA', 'INPUT', 'CANVAS', 'SVG'].includes(tag)) return;
 
-        // Check innerText of small container elements that might contain split price nodes
-        // This handles cases like <span>₹</span><span>3,999</span>
-        if (node.childNodes.length > 0 && node.childNodes.length < 10) {
-            const text = node.innerText || node.textContent;
-            // Only try to redact the container if the text is short (likely just a price)
-            if (text && text.length < 30) {
-                const matches = text.match(priceRegex);
-                if (matches && matches.some(m => m.trim().length > 1)) {
-                    // Replace all text content with redacted
+        // Container check for fragmented/split prices (like odometers)
+        const text = node.innerText || node.textContent;
+        // Odometer displays can be long due to many hidden digits (0-9 for each column)
+        if (text && text.length < 1000) {
+            const cleaned = text.replace(/\s+/g, '');
+            const matches = cleaned.match(priceRegex);
+
+            if (matches) {
+                // Heuristic: Check if the container is primarily dedicated to the price
+                // We check if the matching part covers most of the meaningful content
+                // Fix: Using alternation group \b(USD|EUR|...)\b instead of character class [USD|EUR|...]
+                const nonPriceRegex = /[0-9\.,\$€£¥₹₽₩₪₫]|\b(USD|EUR|GBP|JPY|INR|RUB|KRW|ILS|VND)\b/gi;
+                const alphaChars = cleaned.replace(nonPriceRegex, '').length;
+
+                // Check for odometer characteristics: many children, high child-to-text ratio,
+                // or a long sequence of digits (often 0-9 for multiple columns).
+                const hasManyChildren = node.childNodes.length > 5;
+                const isPricePrimary = alphaChars < 15 || alphaChars < cleaned.length * 0.2;
+                const hasDigitSequence = /0123456789/.test(cleaned);
+
+                if (isPricePrimary || (hasManyChildren && hasDigitSequence)) {
                     node.textContent = scratchSymbol;
                     return;
                 }
@@ -42,7 +48,7 @@ function redact(node) {
             }
         }
     } else {
-        node.childNodes.forEach(child => redact(child));
+        Array.from(node.childNodes).forEach(child => redact(child));
     }
 }
 
