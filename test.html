@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Price Redaction Test</title>
+</head>
+
+<body>
+    <h1>Product List</h1>
+    <ul>
+        <li>Apple: $1.00</li>
+        <li>Banana: $0.50</li>
+        <li>Orange: 2.00 EUR</li>
+        <li>Laptop: £999.99</li>
+        <li>Car: 20,000 USD</li>
+        <li>Mixed: $10 and 20 EUR</li>
+        <li>No Price: 123456</li>
+        <li>Phone: 555-1234</li>
+        <li>Complex: The price is $1,234.56 today.</li>
+        <li id="split-test-1">Split 1: <span class="currency">₹</span><span class="value">3,999</span></li>
+        <li id="split-test-2">Split 2: <div class="kRYCnD">"₹" "3,999"</div>
+        </li>
+    </ul>
+    <div>
+        <p>Some text with a price inside: <span>$50</span>.</p>
+    </div>
+</body>
+
+</html>
